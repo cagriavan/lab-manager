@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrAvanLabManager — Öğretmen Paneli</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="ws-dot"></div>
+      <div>
+        <h1>DrAvanLabManager</h1>
+        <span class="subtitle" id="ws-status">Sunucuya bağlanılıyor...</span>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-pill">
+        <span class="stat-label">Çevrimiçi</span>
+        <strong id="stat-online">0 / 0</strong>
+      </div>
+      <div class="stat-pill" style="cursor:pointer;" id="pill-done-reset" title="Bitirdim sayaçlarını sıfırlamak için tıklayın">
+        <span class="stat-label">✅ Bitirdi (↻)</span>
+        <strong id="stat-done">0 / 0</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Toplam İndirme</span>
+        <strong id="stat-down">0 KB/s</strong>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">Toplam Yükleme</span>
+        <strong id="stat-up">0 KB/s</strong>
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <input
+        type="search"
+        id="search-input"
+        placeholder="PC, öğrenci veya uygulama ara..."
+        autocomplete="off"
+      />
+      <div class="view-toggle">
+        <button id="btn-view-seating" class="active" title="Sınıf Oturma Planı (Sürükle-Bırak)">Oturma Planı</button>
+        <button id="btn-view-grid" title="Sıralı Kart Görünümü">Kartlar</button>
+      </div>
+      <button id="btn-toggle-preview" class="btn-secondary" title="Küçük ekran önizlemelerini duraklat / başlat (CPU tasarrufu)">⏸ Önizleme</button>
+      <button id="btn-toggle-theme" class="btn-secondary" title="Açık / Koyu Tema Değiştir">☀️</button>
+      <button id="btn-open-settings" class="btn-secondary" title="Şifre ve sistem ayarları">⚙️ Ayarlar</button>
+      <button id="btn-logout" class="btn-secondary hidden" title="Öğretmen oturumunu kapat">Çıkış</button>
+      <button id="btn-shutdown-server" class="btn-danger" title="Öğretmen sunucusunu tamamen kapat">Sunucuyu Kapat</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="classroom-area">
+      <div id="room-tabs" class="room-tabs"></div>
+
+      <div class="action-bar">
+        <div class="target-indicator">
+          <strong id="target-label">Hedef: Tüm Çevrimiçi PC'ler</strong>
+          <select id="select-by-group" style="background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:4px 8px; font-size:12px;">
+            <option value="">Gruba Göre Seç...</option>
+            <option value="A">Sadece Grup A</option>
+            <option value="B">Sadece Grup B</option>
+            <option value="C">Sadece Grup C</option>
+          </select>
+          <button id="btn-clear-selection" class="btn-link hidden">Seçimi Temizle</button>
+        </div>
+        <div class="action-buttons">
+          <button id="btn-open-install" class="btn-primary">Program Yükle</button>
+          <button id="btn-open-distribute" class="btn-secondary">Dosya Gönder</button>
+          <button id="btn-open-collect" class="btn-secondary">Ödev Topla</button>
+          <button id="btn-open-shared" class="btn-secondary">📂 Ortak Klasör</button>
+          <button id="btn-open-classchat" class="btn-secondary">💬 Sınıf Sohbeti</button>
+          <button id="btn-open-snippet" class="btn-secondary">📋 Kod / Metin</button>
+          <button id="btn-open-timer" class="btn-secondary">⏳ Sayaç</button>
+          <button id="btn-open-url" class="btn-secondary">Link Aç</button>
+          <button id="btn-open-attendance" class="btn-secondary">Yoklama</button>
+          <button id="btn-open-quiz" class="btn-secondary">Quiz</button>
+          <button id="btn-open-screenshots" class="btn-secondary">Ekran Al</button>
+          <a href="/api/inventory/export.csv" download class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Envanter (Excel)</a>
+          <button id="btn-open-exam" class="btn-warn">Sınav Modu</button>
+          <button id="btn-toggle-demo" class="btn-secondary">Ekranımı Yansıt</button>
+          <button id="btn-lock-all" class="btn-warn">Ekran Kilitle</button>
+          <button id="btn-unlock-all" class="btn-secondary">Kilidi Aç</button>
+          <button id="btn-mute-all" class="btn-secondary" title="Hedef PC'lerin sesini kapat">🔇 Sessize Al</button>
+          <button id="btn-unmute-all" class="btn-secondary" title="Hedef PC'lerin sesini aç">🔊 Sesi Aç</button>
+          <button id="btn-end-lesson" class="btn-warn" title="Arşivle + Tarayıcıları Kapat + Kilit (Korumalı cihazları atlar)">🎬 Dersi Bitir</button>
+          <button id="btn-open-netctrl" class="btn-secondary">Wi-Fi / Web Filtre / USB</button>
+          <button id="btn-open-power" class="btn-danger">Güç & Temizlik</button>
+        </div>
+      </div>
+
+      <div class="teacher-desk-banner" id="teacher-desk-banner">
+        <span>Öğretmen Masası / Tahta</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <small>Kartları sürükleyip masalara bırakarak oturma düzenini kaydedebilirsiniz</small>
+          <button id="btn-add-row" class="btn-secondary" style="padding:4px 10px; font-size:11px;">+ Sıra Ekle</button>
+        </div>
+      </div>
+
+      <div id="classroom-grid" class="classroom-grid seating-mode"></div>
+
+      <div id="empty-state" class="empty-state hidden">
+        <h2>Henüz bağlı öğrenci bilgisayarı yok</h2>
+        <p>Bir öğrenci bilgisayarında <code>python -m student_agent.agent</code> çalıştırdığınızda burada otomatik görünecektir.</p>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel-box">
+        <div class="panel-header">
+          <h2>Ağı En Çok Yoranlar</h2>
+          <span class="badge" id="alert-threshold-badge">Eşik: 5 MB/s</span>
+        </div>
+        <div id="top-network-list" class="top-network-list">
+          <div class="muted-text">Canlı veri bekleniyor...</div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-header">
+          <h2>Mesajlar & Yardım İstekleri</h2>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="badge" id="messages-count-badge">0</span>
+            <button id="btn-clear-messages" class="btn-link" title="Tüm mesajları temizle">Temizle</button>
+          </div>
+        </div>
+        <select id="msg-filter-client" style="width:100%; margin-bottom:8px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 8px; font-size:12px;">
+          <option value="ALL">Tüm Öğrenciler</option>
+        </select>
+        <div id="messages-list" class="messages-list">
+          <div class="muted-text">Henüz mesaj yok.</div>
+        </div>
+        <div class="inline-form" style="margin-top:8px;">
+          <input type="text" id="teacher-msg-input" placeholder="Hedef PC'lere duyuru/yanıt yaz..." />
+          <button id="btn-send-teacher-msg" class="btn-primary">Gönder</button>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-header">
+          <h2>Görev Takibi</h2>
+          <span class="badge" id="tasks-count-badge">0</span>
+        </div>
+        <div id="tasks-list" class="tasks-list">
+          <div class="muted-text">Henüz gönderilen görev yok.</div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-header">
+          <h2>Sistem Bilgisi</h2>
+        </div>
+        <ul class="info-list">
+          <li><span>Öğretmen IP</span><code id="info-lan-ip">Yükleniyor...</code></li>
+          <li><span>LAB_TOKEN</span><code id="info-lab-token" style="cursor:pointer;" title="Kopyalamak için tıklayın">...</code></li>
+          <li><span>Sürüm</span><strong>DrAvanLabManager v3.1</strong></li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Program Yükle Modalı -->
+  <div id="install-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Tek Yerden Program Yükle</strong>
+          <span class="subtitle" id="install-target-sub">Tüm çevrimiçi bilgisayarlara sessiz kurulum</span>
+        </div>
+        <button class="btn-danger" data-close-modal="install-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <h3>1. Hazır Katalog (winget — Tek Tık)</h3>
+          <div class="preset-grid">
+            <button class="preset-btn" data-winget="Google.Chrome">Google Chrome</button>
+            <button class="preset-btn" data-winget="Microsoft.VisualStudioCode">VS Code</button>
+            <button class="preset-btn" data-winget="Python.Python.3.12">Python 3.12</button>
+            <button class="preset-btn" data-winget="7zip.7zip">7-Zip</button>
+            <button class="preset-btn" data-winget="Notepad++.Notepad++">Notepad++</button>
+            <button class="preset-btn" data-winget="VideoLAN.VLC">VLC Player</button>
+          </div>
+          <div class="inline-form">
+            <input type="text" id="custom-winget-id" placeholder="Özel winget ID (örn. Git.Git)" />
+            <button id="btn-run-winget" class="btn-primary">winget ile Kur</button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h3>2. Özel Kurulum Dosyası (.msi / .exe)</h3>
+          <div class="inline-form">
+            <input type="file" id="pkg-upload-input" />
+            <button id="btn-upload-pkg" class="btn-secondary">Depoya Yükle</button>
+          </div>
+          <div class="inline-form">
+            <select id="pkg-select-install"></select>
+            <input type="text" id="pkg-silent-args" placeholder="Sessiz parametre (boş=otomatik)" />
+            <button id="btn-run-file-install" class="btn-primary">Seçileni Kur</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dosya Gönder Modalı -->
+  <div id="distribute-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Ders Dosyası Gönder</strong>
+          <span class="subtitle">Öğrenci masaüstündeki hedef klasöre otomatik kaydedilir</span>
+        </div>
+        <button class="btn-danger" data-close-modal="distribute-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <div class="inline-form">
+            <input type="file" id="dist-upload-input" />
+            <button id="btn-upload-dist" class="btn-secondary">Yükle</button>
+          </div>
+          <div class="inline-form">
+            <select id="pkg-select-distribute"></select>
+            <input type="text" id="dist-subfolder" value="Ders_Dosyalari" placeholder="Masaüstü alt klasörü" />
+            <button id="btn-run-distribute" class="btn-primary">Gönder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ödev Topla Modalı -->
+  <div id="collect-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Ödev / Dosya Topla</strong>
+          <span class="subtitle">Öğrenci bilgisayarlarındaki klasör ZIP olarak toplanır</span>
+        </div>
+        <button class="btn-danger" data-close-modal="collect-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <div class="inline-form">
+            <input type="text" id="collect-subfolder" value="Odev" placeholder="Masaüstü klasör adı (örn. Odev)" />
+            <button id="btn-run-collect" class="btn-primary">Şimdi Topla</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Toplanan Ödevler</h3>
+          <div id="submissions-list" class="submissions-list">
+            <div class="muted-text">Henüz toplanan ödev yok.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wi-Fi / İnternet / USB Kontrol Modalı -->
+  <div id="netctrl-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Wi-Fi, İnternet ve USB Yönetimi</strong>
+          <span class="subtitle">Seçili veya tüm çevrimiçi bilgisayarlara uygulanır</span>
+        </div>
+        <button class="btn-danger" data-close-modal="netctrl-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <h3>1. Kablosuz Ağa (Wi-Fi) Bağla / Değiştir</h3>
+          <div class="inline-form">
+            <input type="text" id="wifi-ssid-input" placeholder="Wi-Fi Adı (SSID)" />
+            <input type="text" id="wifi-pass-input" placeholder="Wi-Fi Şifresi (açık ağsa boş)" />
+            <button id="btn-run-wifi" class="btn-primary">Ağa Bağla</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>2. Dış İnternet Erişimi (Öğretmen Bağlantısı Açık Kalır)</h3>
+          <div class="inline-form">
+            <button id="btn-internet-block" class="btn-danger">Dış İnterneti Kes</button>
+            <button id="btn-internet-allow" class="btn-primary">Dış İnterneti Aç</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>3. Web Sitesi Kontrolü / Engelleme (Tüm Tarayıcılarda Geçerli)</h3>
+          <div class="preset-grid">
+            <button class="preset-btn web-preset-btn" data-domains="instagram.com, tiktok.com, twitter.com, x.com, facebook.com">Sosyal Medya</button>
+            <button class="preset-btn web-preset-btn" data-domains="youtube.com, youtu.be, twitch.tv, kick.com">Video / Yayın</button>
+            <button class="preset-btn web-preset-btn" data-domains="poki.com, crazygames.com, oyunskor.com, roblox.com, steampowered.com">Oyun Siteleri</button>
+            <button class="preset-btn web-preset-btn" data-domains="chatgpt.com, openai.com, gemini.google.com, claude.ai">Yapay Zeka</button>
+          </div>
+          <input type="text" id="web-filter-domains-input" placeholder="Engellenecek siteler (virgülle: youtube.com, instagram.com)" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:12px;" />
+          <div class="inline-form">
+            <button id="btn-web-filter-apply" class="btn-danger">Siteleri Engelle</button>
+            <button id="btn-web-filter-clear" class="btn-primary">Tüm Site Engellerini Kaldır</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>4. USB Bellek Erişimi</h3>
+          <div class="inline-form">
+            <button id="btn-usb-block" class="btn-warn">USB Bellekleri Kilitle</button>
+            <button id="btn-usb-allow" class="btn-secondary">USB Erişimini Aç</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Güç ve Ders Sonu Temizlik Modalı -->
+  <div id="power-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Güç Yönetimi ve Ders Sonu Temizlik</strong>
+          <span class="subtitle">Seçili veya tüm bilgisayarlar için toplu işlem</span>
+        </div>
+        <button class="btn-danger" data-close-modal="power-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <h3>Güç Komutları</h3>
+          <div class="inline-form">
+            <button id="btn-power-wol" class="btn-primary">Toplu Aç (Wake-on-LAN)</button>
+            <button id="btn-power-restart" class="btn-warn">Yeniden Başlat</button>
+            <button id="btn-power-shutdown" class="btn-danger">Bilgisayarları Kapat</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Ders Sonu Dosya Klasörleme & Temizlik (3 Seçenek)</h3>
+          <p class="muted-text">Arşivle modu masaüstü kısayollarını (.lnk) korur, öğrenci dosyalarını Belgeler\Lab_Arsiv\Tarih klasörüne taşır.</p>
+          <div class="inline-form">
+            <button id="btn-cleanup-archive" class="btn-primary">Arşivle / Klasörle (Önerilen)</button>
+            <button id="btn-cleanup-lesson" class="btn-secondary">Sadece Ders_Dosyalari</button>
+            <button id="btn-cleanup-wipe" class="btn-danger">Tam Temizlik (İndirilenler Dahil)</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Uzaktan Ajan Güncelleme (Self-Update)</h3>
+          <p class="muted-text">Yeni LabManager-Ogrenci.exe dosyasını Paket Deposu'na yükleyip tüm bilgisayarları tek tıkla güncelleyebilirsiniz.</p>
+          <div class="inline-form">
+            <select id="pkg-select-update"></select>
+            <button id="btn-run-self-update" class="btn-primary">Ajanları Güncelle</button>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Öğrenci Ajanını Uzaktan Durdur / Kaldır</h3>
+          <p class="muted-text">Seçili veya tüm öğrenci bilgisayarlarında LabManager-Ogrenci programını uzaktan kapatabilir ya da tamamen kaldırabilirsiniz.</p>
+          <div class="inline-form">
+            <button id="btn-agent-stop" class="btn-warn">Öğrenci Ajanını Durdur</button>
+            <button id="btn-agent-uninstall" class="btn-danger">Öğrenci Ajanını Tamamen Kaldır</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v2.1: Gelişmiş Quiz / Sınav Sorusu Modalı -->
+  <div id="quiz-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Quiz / Sınav Sorusu (Görselli & Açık Uçlu / Şıklı)</strong>
+          <span class="subtitle">Öğrenci ekranlarında anında açılır ve cevaplar canlı toplanır</span>
+        </div>
+        <button class="btn-danger" data-close-modal="quiz-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <div class="inline-form">
+            <select id="quiz-type-select">
+              <option value="choice">Çoktan Seçmeli (Şıklı)</option>
+              <option value="open">Açık Uçlu (Yazılı Cevap)</option>
+            </select>
+            <input type="file" id="quiz-image-input" accept="image/*" title="Soruya görsel ekle (opsiyonel)" />
+          </div>
+          <div id="quiz-image-preview-wrap" class="hidden" style="display:flex; align-items:center; gap:10px;">
+            <img id="quiz-image-preview" style="max-height:80px; border-radius:6px; border:1px solid var(--border);" />
+            <button id="btn-clear-quiz-img" class="btn-link">Görseli Kaldır</button>
+          </div>
+          <input type="text" id="quiz-question-input" placeholder="Soru metni (örn. Görseldeki kodun çıktısı nedir?)" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:13px;" />
+          <input type="text" id="quiz-options-input" value="A) Evet; B) Hayır; C) Kısmen" placeholder="Seçenekler (noktalı virgül ; ile ayırın)" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:12px;" />
+          <div class="inline-form">
+            <button id="btn-quiz-start" class="btn-primary">Soruyu Gönder</button>
+            <button id="btn-quiz-stop" class="btn-danger">Quiz'i Bitir</button>
+            <a href="/api/quiz/export.csv" download class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Sonuçları Excel (CSV) İndir</a>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Canlı Öğrenci Cevapları</h3>
+          <div id="quiz-results-box" class="submissions-list">
+            <div class="muted-text">Henüz aktif soru yok.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v2.1: Kişiye Özel Sohbet Modalı -->
+  <div id="chat-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium" style="width:min(540px,94vw);">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong id="chat-modal-title">Öğrenci Sohbeti</strong>
+          <span class="subtitle" id="chat-modal-sub">Kişiye özel mesajlaşma ve dosya paylaşımı</span>
+        </div>
+        <button class="btn-danger" data-close-modal="chat-modal">Kapat</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <div id="chat-modal-thread" class="chat-thread"></div>
+        <div class="inline-form">
+          <input type="text" id="chat-modal-input" placeholder="Bu öğrenciye mesaj yaz..." />
+          <button id="btn-chat-modal-send" class="btn-primary">Gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v2: Ekran Görüntüsü Arşivi Modalı -->
+  <div id="screenshots-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Anlık Ekran Görüntüsü Arşivi</strong>
+          <span class="subtitle">Seçili veya tüm çevrimiçi bilgisayarların ekranlarını tarih-saatli kaydeder</span>
+        </div>
+        <button class="btn-danger" data-close-modal="screenshots-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="inline-form">
+          <button id="btn-take-screenshot-now" class="btn-primary">Şimdi Ekran Görüntüsü Al</button>
+        </div>
+        <div class="section-block">
+          <h3>Kaydedilen Görüntüler</h3>
+          <div id="screenshots-list" class="submissions-list">
+            <div class="muted-text">Henüz ekran görüntüsü alınmadı.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3: Ortak Sınıf Klasörü Modalı -->
+  <div id="shared-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>📂 Ortak Sınıf Klasörü (Öğrenciler Arası Paylaşım)</strong>
+          <span class="subtitle">Öğretmen açık tuttuğunda tüm sınıf buradan dosya yükleyip indirebilir</span>
+        </div>
+        <button class="btn-danger" data-close-modal="shared-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="inline-form" style="align-items:center; justify-content:space-between;">
+          <strong id="shared-status-label">Durum: Açık</strong>
+          <button id="btn-toggle-shared" class="btn-warn">Ortak Klasörü Kapat</button>
+        </div>
+        <div class="inline-form">
+          <input type="file" id="shared-upload-input" />
+          <button id="btn-upload-shared" class="btn-primary">Ortak Klasöre Yükle</button>
+        </div>
+        <div id="shared-files-list" class="submissions-list">
+          <div class="muted-text">Henüz ortak dosya yok.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3: Öğretmen Kontrollü Sınıf Sohbeti Modalı -->
+  <div id="classchat-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>💬 Sınıf Sohbet Odası (Öğretmen Kontrollü)</strong>
+          <span class="subtitle">Açıkken öğrenciler birbirleriyle ortak sohbet edebilir; sınavda tek tıkla kapatılır</span>
+        </div>
+        <button class="btn-danger" data-close-modal="classchat-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="inline-form" style="align-items:center; justify-content:space-between;">
+          <strong id="classchat-status-label">Durum: Kapalı</strong>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-toggle-classchat" class="btn-primary">Sınıf Sohbetini Aç</button>
+            <button id="btn-clear-classchat" class="btn-danger">Sohbeti Temizle</button>
+          </div>
+        </div>
+        <div id="classchat-thread" class="chat-thread"></div>
+        <div class="inline-form">
+          <input type="text" id="classchat-input" placeholder="Sınıf sohbetine öğretmen mesajı yaz..." />
+          <button id="btn-classchat-send" class="btn-primary">Gönder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3: Ders / Sınav Geri Sayım Sayacı Modalı -->
+  <div id="timer-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>⏳ Ders / Sınav Geri Sayım Sayacı</strong>
+          <span class="subtitle">Tüm öğrenci ekranlarının sağ üst köşesinde canlı geri sayım gösterir</span>
+        </div>
+        <button class="btn-danger" data-close-modal="timer-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="inline-form">
+          <input type="text" id="timer-label-input" value="Sınav" placeholder="Başlık (örn. Sınav, Etkinlik)" />
+          <input type="number" id="timer-minutes-input" value="15" min="1" max="180" style="width:110px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px;" />
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+          <input type="checkbox" id="timer-autolock-check" checked /> Süre dolduğunda öğrenci ekranlarını otomatik kilitle
+        </label>
+        <div class="inline-form">
+          <button id="btn-timer-start" class="btn-primary">Sayacı Başlat</button>
+          <button id="btn-timer-stop" class="btn-danger">Sayacı Durdur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3: Kod / Metin Panosu Gönder Modalı -->
+  <div id="snippet-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>📋 Kod / Metin Panosu Gönder</strong>
+          <span class="subtitle">Öğrenci ekranında tek tıkla kopyalanabilir kod/metin penceresi açılır</span>
+        </div>
+        <button class="btn-danger" data-close-modal="snippet-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="snippet-title-input" value="Ders Kodu" placeholder="Başlık" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:13px;" />
+        <textarea id="snippet-content-input" rows="8" placeholder="Python kodu, SQL sorgusu veya metni buraya yapıştırın..." style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px; font-family:Consolas, monospace; font-size:12px;"></textarea>
+        <button id="btn-send-snippet" class="btn-primary">Hedef Bilgisayarlara Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3: Ayarlar & Şifre Değiştirme Modalı -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium" style="width:min(440px,94vw);">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>⚙️ DrAvanLabManager Ayarları</strong>
+          <span class="subtitle">Öğretmen şifresi ve ağ uyarı eşiği</span>
+        </div>
+        <button class="btn-danger" data-close-modal="settings-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <h3>Yeni Öğretmen Şifresi (değiştirmek istemiyorsanız boş bırakın)</h3>
+          <input type="password" id="settings-password-input" placeholder="Yeni şifre..." style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px;" />
+        </div>
+        <div class="section-block">
+          <h3>Ağ Alarm Eşiği (MB/sn)</h3>
+          <input type="number" id="settings-net-alert-input" value="5" step="0.5" min="0.5" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px;" />
+        </div>
+        <div class="section-block">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+            <input type="checkbox" id="settings-start-locked-check" /> 🔒 Yeni bağlanan öğrenci bilgisayarları kilitli başlasın
+          </label>
+          <small class="muted-text">Korumalı (Tahta/Sunucu) cihazlar otomatik atlanır. Acil açılış: Ctrl+Alt+Shift+U</small>
+        </div>
+        <div class="section-block">
+          <h3>Özel Kilit Ekranı Mesajı</h3>
+          <input type="text" id="settings-lock-msg-input" placeholder="Öğretmen ekranı kilitledi. Lütfen tahtaya bakın." style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:12px;" />
+        </div>
+        <button id="btn-save-settings" class="btn-primary">Ayarları Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Öğretmen Giriş Ekranı -->
+  <div id="login-overlay" class="modal-backdrop hidden" style="z-index:2000; background:rgba(2,6,23,0.96);">
+    <div class="modal-shell" style="width:min(380px,92vw); height:auto; padding:24px; gap:14px;">
+      <div style="text-align:center;">
+        <h2 style="font-size:20px; margin-bottom:4px;">DrAvanLabManager — Giriş</h2>
+        <p class="muted-text">Panele erişmek için öğretmen şifresini girin</p>
+      </div>
+      <input type="password" id="login-password" placeholder="Öğretmen şifresi" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:10px 12px; font-size:14px;" />
+      <div id="login-error" class="muted-text hidden" style="color:#fca5a5; text-align:center;">Hatalı şifre!</div>
+      <button id="btn-login-submit" class="btn-primary" style="width:100%; padding:10px;">Giriş Yap</button>
+    </div>
+  </div>
+
+  <!-- Ders Başı Yoklama Modalı -->
+  <div id="attendance-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Ders Başı Yoklama ve İsim Etiketleme</strong>
+          <span class="subtitle">Öğrenci ekranlarında Ad Soyad kutusu açılır ve kartlar otomatik güncellenir</span>
+        </div>
+        <button class="btn-danger" data-close-modal="attendance-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <div class="inline-form">
+            <input type="text" id="attendance-session-input" placeholder="Oturum adı (örn. 7A Bilişim Dersi)" />
+            <button id="btn-start-attendance" class="btn-primary">Yoklama Başlat</button>
+            <a href="/api/attendance/export.csv" download class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center;">Excel (CSV) İndir</a>
+          </div>
+        </div>
+        <div class="section-block">
+          <h3>Gelen Yoklama Kayıtları</h3>
+          <div id="attendance-list" class="submissions-list">
+            <div class="muted-text">Henüz yoklama kaydı yok.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sınav Modu & Yasaklı Uygulama Modalı -->
+  <div id="exam-modal" class="modal-backdrop hidden">
+    <div class="modal-shell modal-medium">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong>Sınav Modu ve Yasaklı Uygulama Alarmları</strong>
+          <span class="subtitle">Yasaklı program açan bilgisayar kartında kırmızı alarm yanar</span>
+        </div>
+        <button class="btn-danger" data-close-modal="exam-modal">Kapat</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-block">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+            <input type="checkbox" id="exam-mode-check" /> Sınav Modu Aktif
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+            <input type="checkbox" id="exam-autokill-check" /> Yasaklı uygulama açılırsa otomatik kapat
+          </label>
+        </div>
+        <div class="section-block">
+          <h3>Yasaklı Uygulamalar (virgülle ayırın)</h3>
+          <input type="text" id="exam-banned-input" style="width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px 10px; font-size:12px;" />
+          <div class="inline-form">
+            <button id="btn-save-exam" class="btn-primary">Ayarları Kaydet</button>
+            <button id="btn-enforce-exam" class="btn-danger">Yasaklıları Şimdi Kapat</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tam Ekran Odak İzleme ve Uzaktan Kontrol Modalı -->
+  <div id="focus-modal" class="modal-backdrop hidden" tabindex="-1">
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <strong id="focus-title">PC</strong>
+          <span id="focus-meta" class="subtitle"></span>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-toggle-control" class="btn-secondary">Kontrolü Al (Fare & Klavye)</button>
+          <button id="btn-close-focus" class="btn-danger">Kapat (ESC)</button>
+        </div>
+      </div>
+      <div class="focus-stage" id="focus-stage">
+        <img id="focus-screen-img" alt="Canlı Öğrenci Ekranı" draggable="false" />
+        <div id="focus-waiting" class="focus-waiting">Yüksek kaliteli canlı görüntü yükleniyor...</div>
+      </div>
+      <div class="modal-footer">
+        <span id="focus-hint">Ekranı izliyorsunuz. Müdahale etmek için "Kontrolü Al" butonuna tıklayın.</span>
+        <span id="focus-resolution" class="muted-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

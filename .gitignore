@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Build & release binaries
+build/
+dist/
+release/
+*.exe
+
+# Runtime data, databases, logs & secrets
+*.db
+*.sqlite3
+*.log
+.env
+.env.*
+teacher_server/server_config.json
+teacher_server/submissions/
+teacher_server/student_files/
+student_agent/config.json
+student_agent/agent.log
+*token*.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

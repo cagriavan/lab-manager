@@ -1,0 +1,6 @@
+{
+  "server_url": "ws://192.168.1.10:8080/ws/agent",
+  "lab_token": "BURAYA_OGRETMEN_SUNUCUSUNDAKI_LAB_TOKEN_GELECEK",
+  "telemetry_interval_sec": 2.0,
+  "reconnect_interval_sec": 5.0
+}

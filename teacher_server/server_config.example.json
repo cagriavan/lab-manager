@@ -1,0 +1,9 @@
+{
+  "host": "0.0.0.0",
+  "port": 8080,
+  "lab_token": "CHANGE_ME_GENERATE_RANDOM_TOKEN",
+  "network_alert_mbps": 5.0,
+  "teacher_password": "CHANGE_ME",
+  "start_locked": false,
+  "lock_message": "DrAvanLabManager Sınav Başlıyor"
+}
